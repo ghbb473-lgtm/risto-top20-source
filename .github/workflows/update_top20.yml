@@ -1,0 +1,44 @@
+name: Sync Risto Top 20 and Episodes
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && pip install requests beautifulsoup4
+
+      - name: Fetch top 20 anime and episodes
+        run: python fetch_top20.py
+
+      - name: Commit and push updated JSON
+        run: |
+          if [ ! -f risto_top20.json ]; then
+            echo "risto_top20.json was not generated"
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add risto_top20.json
+          if git diff --staged --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "chore: sync risto_top20.json"
+            git push
+          fi
